@@ -1,0 +1,77 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Analyze, Test, Coverage & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run tests with coverage
+        run: flutter test --coverage
+
+      - name: Verify minimum 70% coverage on domain and viewmodels
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          stats = {}
+          current = ""
+          lf = lh = 0
+          for line in Path("coverage/lcov.info").read_text().splitlines():
+              if line.startswith("SF:"):
+                  current = line[3:].replace("\\", "/")
+              elif line.startswith("LF:"):
+                  lf = int(line[3:])
+              elif line.startswith("LH:"):
+                  lh = int(line[3:])
+              elif line == "end_of_record":
+                  stats[current] = (lh, lf)
+
+          for prefix in ("lib/domain/", "lib/presentation/viewmodels/"):
+              total_lh = sum(v[0] for k, v in stats.items() if prefix in k)
+              total_lf = sum(v[1] for k, v in stats.items() if prefix in k)
+              pct = (total_lh / total_lf * 100) if total_lf else 0.0
+              print(f"{prefix}: {total_lh}/{total_lf} ({pct:.2f}%)")
+              assert pct >= 70.0, f"Coverage below 70% for {prefix}: {pct:.2f}%"
+          EOF
+
+      - name: Build obfuscated release APK
+        run: flutter build apk --release --obfuscate --split-debug-info=build/debug-info
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

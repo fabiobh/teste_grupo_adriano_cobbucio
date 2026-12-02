@@ -1,0 +1,31 @@
+# Progress Log
+
+Registro consolidado das entregas do projeto **Extrato Financeiro**.
+
+## 2026-12-02 — Entrega Completa do Desafio Técnico Flutter (MVVM)
+
+- **Inicialização & Tooling**:
+  - Repositório Git inicializado na branch `main` com `.gitignore` protegendo `.env` e artefatos locais.
+  - `analysis_options.yaml` configurado com `flutter_lints` + `strict-casts`, `strict-inference` e `strict-raw-types`.
+  - `android/app/src/main/AndroidManifest.xml` endurecido (`allowBackup=false`, `usesCleartextTraffic=false`).
+  - `.env.example` e `lib/app/config/app_config.dart` criados para configuração via `--dart-define`.
+- **Core & Domínio**:
+  - `Money` implementado estritamente com `int cents` (sem `double`), parsing decimal/científico exato e `tryParseBasisPoints`.
+  - `BrlFormatter` para moeda BRL (`pt_BR`), datas UTC convertidas para fuso local, cabeçalhos (`Hoje`, `Ontem`) e variação percentual.
+  - `FinancialCalculator` com regra de saldo apenas para transações concluídas, filtros combinados, agrupamento por data local (virada de dia UTC) e buckets de evolução.
+  - Hierarquia tipada `Failure` + `Result<T>`, contratos de repositório e 4 casos de uso (`GetDashboardSummaryUseCase`, `GetStatementPageUseCase`, `GetTransactionDetailUseCase`, `ToggleBalanceVisibilityUseCase`).
+- **Dados & Integração CoinGecko**:
+  - `DioCoinGeckoRemoteDataSource` + `MockCoinGeckoDataSource` + `CoinMarketDto.tryFromJson` (parsing defensivo) + `CoinGeckoTransactionMapper`.
+  - `HttpsGuardInterceptor` (bloqueia requisições não-HTTPS) e `RetryInterceptor` (HTTP 429 e `502`/`503`/`504` com backoff exponencial e `Retry-After`).
+  - `FlutterSecureStorageDataSource` (`EncryptedSharedPreferences`) e `SharedPreferencesLocalDataSource`.
+  - `FinancialRepositoryImpl` atuando como fonte única de verdade com deduplicação de chamadas em voo, cancelamento via `CancelToken`, cache TTL (5 min) e fallback offline/erro com sinalização.
+- **Apresentação (MVVM)**:
+  - `DashboardViewModel`, `StatementViewModel` (debounce 350 ms, paginação, preservação de scroll e filtros), `TransactionDetailViewModel` e `ThemeViewModel`.
+  - `DashboardPage` (saldo ocultável, resumo por período, gráfico `EvolutionBarChart`, recentes), `StatementPage` (filtros combinados, intervalo personalizado, agrupamento diário) e `TransactionDetailPage` (cópia de ID + metadados completos), com suporte a tema claro/escuro e acessibilidade (`Semantics`).
+- **Qualidade, Testes, CI & APK**:
+  - `flutter analyze`: **0 issues**.
+  - `flutter test --coverage`: **46/46 testes aprovados** (unitários, widget e integração).
+  - Cobertura medida em `coverage/lcov.info`: **`lib/domain/` 92,84% (363/391)**, **`lib/presentation/viewmodels/` 81,86% (194/237)**, **`lib/` total 81,19% (1511/1861)**.
+  - Documentação criada em `README.md`, `docs/architecture.md` (diagramas Mermaid + ADRs) e `docs/coverage-report.md`.
+  - Pipeline GitHub Actions versionada em `.github/workflows/ci.yml`.
+  - APK de release ofuscado gerado em `build/app/outputs/flutter-apk/app-release.apk` (`--obfuscate --split-debug-info=build/debug-info`).
