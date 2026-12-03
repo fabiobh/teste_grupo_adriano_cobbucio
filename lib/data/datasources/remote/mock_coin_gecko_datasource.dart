@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/error/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/entities/money.dart';
 import '../../dtos/coin_market_dto.dart';
@@ -18,9 +19,7 @@ class MockCoinGeckoDataSource implements CoinGeckoRemoteDataSource {
     CancelToken? cancelToken,
   }) async {
     if (cancelToken?.isCancelled ?? false) {
-      return Future<Result<List<CoinMarketDto>>>.value(
-        Success(_buildFixtures()),
-      );
+      return const Error(CancelledFailure());
     }
     return Success(_buildFixtures());
   }

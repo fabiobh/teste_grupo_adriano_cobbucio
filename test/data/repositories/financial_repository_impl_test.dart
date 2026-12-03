@@ -189,5 +189,65 @@ void main() {
         repo.dispose();
       },
     );
+
+    test(
+      'stale cancelled fetch completing after forceRefresh does not overwrite newer snapshot',
+      () async {
+        final firstCompleter = Completer<Result<List<CoinMarketDto>>>();
+        final secondCompleter = Completer<Result<List<CoinMarketDto>>>();
+        var call = 0;
+
+        final remote = _StubRemoteDataSource()
+          ..handler = () {
+            call++;
+            return call == 1 ? firstCompleter.future : secondCompleter.future;
+          };
+        final local = _InMemorySecureStorage();
+
+        final repo = FinancialRepositoryImpl(
+          remote: remote,
+          local: local,
+          connectivity: _StubNetworkInfo(),
+          transactionMapper: const CoinGeckoTransactionMapper(),
+          financialCalculator: FinancialCalculator(nowUtc: () => fixedNow),
+          nowUtc: () => fixedNow,
+        );
+
+        final firstFuture = repo.getSnapshot();
+        await Future<void>.delayed(Duration.zero);
+
+        final secondFuture = repo.getSnapshot(forceRefresh: true);
+        await Future<void>.delayed(Duration.zero);
+
+        final newerDtos = <CoinMarketDto>[
+          CoinMarketDto(
+            id: 'newer',
+            symbol: 'new',
+            name: 'Newer',
+            currentPrice: const Money(99900),
+            priceChange24hBasisPoints: 200,
+            marketCapRank: 1,
+            lastUpdatedUtc: fixedNow,
+          ),
+        ];
+        secondCompleter.complete(Success(newerDtos));
+        final secondResult = await secondFuture;
+        expect(secondResult.isSuccess, isTrue);
+
+        // First fetch ignores cancellation and finishes late with old data.
+        firstCompleter.complete(Success(_sampleDtos(fixedNow)));
+        final firstResult = await firstFuture;
+        expect(firstResult.failureOrNull, isA<CancelledFailure>());
+
+        // Cache and in-memory snapshot still hold only the newer data.
+        expect(local.payload?.markets.single.id, 'newer');
+        final current = await repo.getSnapshot();
+        expect(
+          current.valueOrNull?.transactions.single.metadata.assetId,
+          'newer',
+        );
+        repo.dispose();
+      },
+    );
   });
 }

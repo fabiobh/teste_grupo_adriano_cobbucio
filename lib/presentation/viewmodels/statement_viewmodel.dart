@@ -207,6 +207,8 @@ class StatementViewModel extends ChangeNotifier {
     if (sanitized == _state.filter.searchQuery) {
       return;
     }
+    // Invalidate any in-flight search immediately so stale results cannot land during debounce.
+    ++_requestSeq;
     _state = _state.copyWith(
       filter: _state.filter.copyWith(searchQuery: sanitized),
       savedScrollOffset: 0,
@@ -239,13 +241,14 @@ class StatementViewModel extends ChangeNotifier {
     required bool forceRefresh,
   }) async {
     final seq = ++_requestSeq;
+    final filter = _state.filter;
     if (resetList && !_state.isRefreshing && _state.transactions.isEmpty) {
       _state = _state.copyWith(status: ViewStatus.loading, failure: () => null);
       notifyListeners();
     }
 
     final result = await _getStatementPage(
-      filter: _state.filter,
+      filter: filter,
       page: page,
       pageSize: pageSize,
       forceRefresh: forceRefresh,

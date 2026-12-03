@@ -31,7 +31,7 @@ class _StatementPageState extends State<StatementPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _viewModel = context.read<StatementViewModel>();
-      unawaited(_viewModel.loadInitial().then((_) => _restoreScrollIfNeeded()));
+      unawaited(_viewModel.loadInitial());
     });
   }
 
@@ -41,14 +41,24 @@ class _StatementPageState extends State<StatementPage> {
     _viewModel = context.read<StatementViewModel>();
   }
 
-  void _restoreScrollIfNeeded() {
-    if (_didRestoreOffset || !mounted) return;
-    final saved = _viewModel.state.savedScrollOffset;
-    if (saved > 0 && _scrollController.hasClients) {
-      final maxExtent = _scrollController.position.maxScrollExtent;
-      _scrollController.jumpTo(saved.clamp(0.0, maxExtent));
+  void _scheduleScrollRestoreIfNeeded(StatementState state) {
+    if (_didRestoreOffset || state.status != ViewStatus.loaded) {
+      return;
     }
-    _didRestoreOffset = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _didRestoreOffset) return;
+      final saved = _viewModel.state.savedScrollOffset;
+      if (saved <= 0) {
+        _didRestoreOffset = true;
+        return;
+      }
+      if (_scrollController.hasClients &&
+          _scrollController.position.maxScrollExtent > 0) {
+        final maxExtent = _scrollController.position.maxScrollExtent;
+        _scrollController.jumpTo(saved.clamp(0.0, maxExtent));
+        _didRestoreOffset = true;
+      }
+    });
   }
 
   void _onScroll() {
@@ -75,6 +85,7 @@ class _StatementPageState extends State<StatementPage> {
   Widget build(BuildContext context) {
     final vm = context.watch<StatementViewModel>();
     final state = vm.state;
+    _scheduleScrollRestoreIfNeeded(state);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Extrato Financeiro')),

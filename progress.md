@@ -35,3 +35,11 @@ Registro consolidado das entregas do projeto **Extrato Financeiro**.
 - **Assinatura Android Configurável**: `android/app/build.gradle.kts` atualizado para ler keystore de produção via `android/key.properties` ou variáveis de ambiente (`ANDROID_KEYSTORE_*`), com `.gitignore` atualizado (`android/key.properties`, `*.jks`, `*.keystore`).
 - **Acessibilidade & Escala de Fonte**: Adicionado `test/presentation/views/accessibility_test.dart` validando modo escuro, `TextScaler.linear(2.0)` sem overflow e diferenciação não dependente apenas de cor no `TransactionTile`.
 - **CI Atualizada**: Actions atualizadas para `actions/checkout@v7`, `actions/setup-java@v6` e `actions/upload-artifact@v7` em `.github/workflows/ci.yml`.
+
+## 2026-12-03 — Correções do Review Adversarial (Codex CLI)
+- **Concorrência no Repositório**: `FinancialRepositoryImpl` passa a rastrear `_fetchSeq` para descartar respostas tardias de requisições canceladas/obsoletas antes de gravar cache ou emitir no stream; `MockCoinGeckoDataSource` retorna `CancelledFailure` quando `cancelToken.isCancelled`.
+- **Race de Debounce**: `StatementViewModel.onSearchChanged` invalida `_requestSeq` imediatamente durante a janela de debounce e `_loadPage` captura o filtro no início da execução.
+- **Restauração de Scroll**: `StatementPage` agenda restauração pós-frame após `ViewStatus.loaded` e layout da lista (`maxScrollExtent > 0`).
+- **Retry-After HTTP-date**: Criado `parseRetryAfterHeader` (`lib/core/network/retry_after_parser.dart`) suportando segundos e HTTP-date (RFC 9110) no `RetryInterceptor` e no `DioCoinGeckoRemoteDataSource`.
+- **Ciclo de Vida do ViewModel de Detalhes**: `TransactionDetailPage` com `ownsViewModel: true` na rota descarta o `TransactionDetailViewModel`, que protege `notifyListeners()` contra chamadas pós-`dispose`.
+- **Regressão**: 52/52 testes aprovados (`lib/domain/` 92,84%, `lib/presentation/viewmodels/` 82,72%, total `lib/` 81,73%).

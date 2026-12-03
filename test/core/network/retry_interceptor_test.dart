@@ -144,5 +144,43 @@ void main() {
       await dio.get<Object?>('/coins/markets');
       expect(recordedDelays, <Duration>[const Duration(seconds: 3)]);
     });
+
+    test(
+      'RetryInterceptor parses Retry-After in RFC 9110 HTTP-date format',
+      () async {
+        final dio = Dio(
+          BaseOptions(baseUrl: 'https://api.coingecko.com/api/v3'),
+        );
+        final recordedDelays = <Duration>[];
+        final fixedNow = DateTime.utc(2026, 12, 3, 12, 0, 0);
+
+        dio.interceptors.add(
+          RetryInterceptor(
+            dioClient: dio,
+            maxRetries: 1,
+            clock: () => fixedNow,
+            delay: (d) async => recordedDelays.add(d),
+          ),
+        );
+
+        var attempts = 0;
+        dio.httpClientAdapter = _FakeHttpClientAdapter((options) async {
+          attempts++;
+          if (attempts == 1) {
+            return ResponseBody.fromString(
+              'rate limited',
+              429,
+              headers: <String, List<String>>{
+                'retry-after': <String>['Thu, 03 Dec 2026 12:00:04 GMT'],
+              },
+            );
+          }
+          return ResponseBody.fromString('[]', 200);
+        });
+
+        await dio.get<Object?>('/coins/markets');
+        expect(recordedDelays, <Duration>[const Duration(seconds: 4)]);
+      },
+    );
   });
 }

@@ -34,6 +34,7 @@ abstract final class AppRoutes {
           builder: (_) => TransactionDetailPage(
             transactionId: transactionId,
             viewModel: dependencies.createTransactionDetailViewModel(),
+            ownsViewModel: true,
           ),
         );
       default:

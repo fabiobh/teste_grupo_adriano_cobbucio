@@ -187,5 +187,67 @@ void main() {
         expect(vm.state.status, ViewStatus.error);
       },
     );
+
+    test(
+      'in-flight search completing during debounce window is discarded',
+      () async {
+        final slowCompleter = Completer<Result<PaginatedTransactions>>();
+        when(
+          () => repo.getStatementPage(
+            filter: const TransactionFilter(searchQuery: 'pix'),
+            page: 1,
+            pageSize: 2,
+            forceRefresh: false,
+          ),
+        ).thenAnswer((_) => slowCompleter.future);
+
+        when(
+          () => repo.getStatementPage(
+            filter: const TransactionFilter(searchQuery: 'ted'),
+            page: 1,
+            pageSize: 2,
+            forceRefresh: false,
+          ),
+        ).thenAnswer(
+          (_) async => Success(
+            PaginatedTransactions(
+              items: <Transaction>[_makeTx('ted-1', fixedNow)],
+              page: 1,
+              pageSize: 2,
+              totalCount: 1,
+              hasMore: false,
+              syncedAtUtc: fixedNow,
+            ),
+          ),
+        );
+
+        // Start "pix" search and wait for debounce to fire it.
+        vm.onSearchChanged('pix');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        // While "pix" is still in flight, user changes query to "ted".
+        vm.onSearchChanged('ted');
+
+        // "pix" completes during the debounce window and must be ignored.
+        slowCompleter.complete(
+          Success(
+            PaginatedTransactions(
+              items: <Transaction>[_makeTx('pix-1', fixedNow)],
+              page: 1,
+              pageSize: 2,
+              totalCount: 1,
+              hasMore: false,
+              syncedAtUtc: fixedNow,
+            ),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(vm.state.transactions, isEmpty);
+
+        // Wait for "ted" debounce to execute and populate.
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(vm.state.transactions.map((t) => t.id), <String>['ted-1']);
+      },
+    );
   });
 }

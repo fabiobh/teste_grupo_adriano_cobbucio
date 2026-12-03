@@ -7,10 +7,10 @@ Gerado via `flutter test --coverage` (`coverage/lcov.info`) em **2026-12-02**.
 | Camada | Linhas Cobertas (LH) | Linhas Totais (LF) | Cobertura (%) | Meta Mínima | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `lib/domain/` | 363 | 391 | **92,84%** | 70% | Aprovado |
-| `lib/presentation/viewmodels/` | 194 | 237 | **81,86%** | 70% | Aprovado |
-| **Total do Projeto (`lib/`)** | **1511** | **1861** | **81,19%** | — | — |
+| `lib/presentation/viewmodels/` | 201 | 243 | **82,72%** | 70% | Aprovado |
+| **Total do Projeto (`lib/`)** | **1561** | **1910** | **81,73%** | — | — |
 
-## Pirâmide de Testes (46 casos automatizados)
+## Pirâmide de Testes (52 casos automatizados)
 
 - **Testes Unitários**:
   - `test/domain/entities/money_test.dart` (precisão em centavos, notação científica, arredondamento, rejeição de `NaN`/`Infinity`/overflow, basis points)

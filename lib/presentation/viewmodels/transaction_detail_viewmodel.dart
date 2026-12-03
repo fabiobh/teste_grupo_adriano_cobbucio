@@ -37,12 +37,16 @@ class TransactionDetailViewModel extends ChangeNotifier {
 
   TransactionDetailState _state = const TransactionDetailState();
   TransactionDetailState get state => _state;
+  bool _disposed = false;
 
   Future<void> load(String transactionId) async {
+    if (_disposed) return;
     _state = const TransactionDetailState(status: ViewStatus.loading);
     notifyListeners();
 
     final result = await _getTransactionDetail(transactionId);
+    if (_disposed) return;
+
     result.fold(
       onSuccess: (tx) {
         _state = TransactionDetailState(
@@ -58,5 +62,11 @@ class TransactionDetailViewModel extends ChangeNotifier {
       },
     );
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

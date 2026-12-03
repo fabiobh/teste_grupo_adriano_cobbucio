@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import 'retry_after_parser.dart';
+
 /// Retries HTTP 429 (Rate Limit) and transient 5xx responses with exponential backoff.
 class RetryInterceptor extends Interceptor {
   RetryInterceptor({
@@ -10,14 +12,17 @@ class RetryInterceptor extends Interceptor {
     this.baseDelay = const Duration(milliseconds: 500),
     this.maxRetryAfter = const Duration(seconds: 10),
     Future<void> Function(Duration)? delay,
+    DateTime Function()? clock,
   }) : _dio = dioClient,
-       _delay = delay ?? Future<void>.delayed;
+       _delay = delay ?? Future<void>.delayed,
+       _nowUtc = clock;
 
   final Dio _dio;
   final int maxRetries;
   final Duration baseDelay;
   final Duration maxRetryAfter;
   final Future<void> Function(Duration) _delay;
+  final DateTime Function()? _nowUtc;
 
   static const String _retryAttemptKey = 'retry_attempt';
   static const Set<int> _retryableStatusCodes = <int>{429, 502, 503, 504};
@@ -72,12 +77,14 @@ class RetryInterceptor extends Interceptor {
     required int attempt,
     String? retryAfterHeader,
   }) {
-    if (retryAfterHeader != null) {
-      final seconds = int.tryParse(retryAfterHeader.trim());
-      if (seconds != null && seconds > 0) {
-        final parsed = Duration(seconds: seconds);
-        return parsed > maxRetryAfter ? maxRetryAfter : parsed;
-      }
+    final parsedRetryAfter = parseRetryAfterHeader(
+      retryAfterHeader,
+      nowUtc: _nowUtc,
+    );
+    if (parsedRetryAfter != null) {
+      return parsedRetryAfter > maxRetryAfter
+          ? maxRetryAfter
+          : parsedRetryAfter;
     }
 
     final exponentialMs = baseDelay.inMilliseconds * (1 << attempt);

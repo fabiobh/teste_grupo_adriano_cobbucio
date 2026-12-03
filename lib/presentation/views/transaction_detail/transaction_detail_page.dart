@@ -16,10 +16,12 @@ class TransactionDetailPage extends StatefulWidget {
     super.key,
     required this.transactionId,
     required this.viewModel,
+    this.ownsViewModel = false,
   });
 
   final String transactionId;
   final TransactionDetailViewModel viewModel;
+  final bool ownsViewModel;
 
   @override
   State<TransactionDetailPage> createState() => _TransactionDetailPageState();
@@ -34,6 +36,14 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
         unawaited(widget.viewModel.load(widget.transactionId));
       }
     });
+  }
+
+  @override
+  void dispose() {
+    if (widget.ownsViewModel) {
+      widget.viewModel.dispose();
+    }
+    super.dispose();
   }
 
   Future<void> _copyId(String id) async {

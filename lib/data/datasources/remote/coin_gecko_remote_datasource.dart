@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../core/logging/safe_logger.dart';
+import '../../../core/network/retry_after_parser.dart';
 import '../../../core/result/result.dart';
 import '../../dtos/coin_market_dto.dart';
 
@@ -83,13 +84,8 @@ class DioCoinGeckoRemoteDataSource implements CoinGeckoRemoteDataSource {
     final statusCode = e.response?.statusCode;
     if (statusCode == 429) {
       final retryHeader = e.response?.headers.value('retry-after');
-      final retrySeconds = retryHeader != null
-          ? int.tryParse(retryHeader.trim())
-          : null;
       return RateLimitFailure(
-        retryAfter: retrySeconds != null
-            ? Duration(seconds: retrySeconds)
-            : null,
+        retryAfter: parseRetryAfterHeader(retryHeader),
         debugReason: 'HTTP 429 from CoinGecko',
       );
     }

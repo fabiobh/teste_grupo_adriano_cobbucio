@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:extrato_financeiro/core/error/failure.dart';
 import 'package:extrato_financeiro/core/result/result.dart';
 import 'package:extrato_financeiro/domain/entities/money.dart';
@@ -59,5 +61,24 @@ void main() {
       expect(vm.state.status, ViewStatus.error);
       expect(vm.state.failure, isA<ValidationFailure>());
     });
+
+    test(
+      'disposing while load is in flight does not throw on completion',
+      () async {
+        final completer = Completer<Result<Transaction>>();
+        when(
+          () => repo.getTransactionById('TXN-SLOW'),
+        ).thenAnswer((_) => completer.future);
+
+        final localVm = TransactionDetailViewModel(
+          GetTransactionDetailUseCase(repo),
+        );
+        final future = localVm.load('TXN-SLOW');
+        localVm.dispose();
+
+        completer.complete(const Error(NotFoundFailure()));
+        await expectLater(future, completes);
+      },
+    );
   });
 }

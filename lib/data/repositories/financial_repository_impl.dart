@@ -51,6 +51,7 @@ class FinancialRepositoryImpl implements FinancialRepository {
   FinancialSnapshot? _currentSnapshot;
   Future<Result<FinancialSnapshot>>? _inFlightFetch;
   CancelToken? _activeCancelToken;
+  int _fetchSeq = 0;
   final StreamController<FinancialSnapshot> _snapshotController =
       StreamController<FinancialSnapshot>.broadcast();
 
@@ -88,7 +89,8 @@ class FinancialRepositoryImpl implements FinancialRepository {
       cancelPendingRequests();
     }
 
-    final future = _fetchAndCacheSnapshot();
+    final seq = ++_fetchSeq;
+    final future = _fetchAndCacheSnapshot(seq);
     _inFlightFetch = future;
     try {
       return await future;
@@ -99,10 +101,13 @@ class FinancialRepositoryImpl implements FinancialRepository {
     }
   }
 
-  Future<Result<FinancialSnapshot>> _fetchAndCacheSnapshot() async {
+  Future<Result<FinancialSnapshot>> _fetchAndCacheSnapshot(int seq) async {
     final connected = await _networkInfo.isConnected;
+    if (seq != _fetchSeq) {
+      return const Error(CancelledFailure());
+    }
     if (!connected) {
-      return _fallbackToCache(const NetworkFailure());
+      return _fallbackToCache(const NetworkFailure(), seq);
     }
 
     final cancelToken = CancelToken();
@@ -113,6 +118,9 @@ class FinancialRepositoryImpl implements FinancialRepository {
     );
     if (identical(_activeCancelToken, cancelToken)) {
       _activeCancelToken = null;
+    }
+    if (seq != _fetchSeq) {
+      return const Error(CancelledFailure());
     }
 
     return remoteResult.fold(
@@ -126,9 +134,17 @@ class FinancialRepositoryImpl implements FinancialRepository {
           isFromCache: false,
         );
 
+        if (seq != _fetchSeq) {
+          return const Error(CancelledFailure());
+        }
+
         await _localDataSource.writeCachedMarkets(
           CachedMarketPayload(markets: dtos, syncedAtUtc: now),
         );
+
+        if (seq != _fetchSeq) {
+          return const Error(CancelledFailure());
+        }
 
         _currentSnapshot = snapshot;
         if (!_snapshotController.isClosed) {
@@ -137,15 +153,21 @@ class FinancialRepositoryImpl implements FinancialRepository {
         return Success(snapshot);
       },
       onError: (failure) async {
-        if (failure is CancelledFailure) {
-          return Error(failure);
+        if (failure is CancelledFailure || seq != _fetchSeq) {
+          return const Error(CancelledFailure());
         }
-        return _fallbackToCache(failure);
+        return _fallbackToCache(failure, seq);
       },
     );
   }
 
-  Future<Result<FinancialSnapshot>> _fallbackToCache(Failure cause) async {
+  Future<Result<FinancialSnapshot>> _fallbackToCache(
+    Failure cause,
+    int seq,
+  ) async {
+    if (seq != _fetchSeq) {
+      return const Error(CancelledFailure());
+    }
     if (_currentSnapshot != null) {
       final stale = _currentSnapshot!.copyWith(
         isFromCache: true,
