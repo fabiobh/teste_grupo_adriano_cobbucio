@@ -96,6 +96,27 @@ class _StatementPageState extends State<StatementPage> {
               reason: state.staleReason,
               onRetry: vm.refresh,
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Dados demonstrativos derivados de cotações CoinGecko (BRL).',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(child: _buildListBody(context, vm, state)),
         ],
       ),

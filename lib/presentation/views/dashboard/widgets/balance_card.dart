@@ -84,6 +84,33 @@ class BalanceCard extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 10),
+            Semantics(
+              label:
+                  'Aviso: Dados de demonstração derivados da CoinGecko (BRL)',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 14,
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.78),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Dados de demonstração derivados da CoinGecko (BRL)',
+                      key: const Key('demo_data_notice'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onPrimaryContainer.withValues(
+                          alpha: 0.78,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
