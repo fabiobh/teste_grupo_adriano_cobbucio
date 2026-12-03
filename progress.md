@@ -43,3 +43,4 @@ Registro consolidado das entregas do projeto **Extrato Financeiro**.
 - **Retry-After HTTP-date**: Criado `parseRetryAfterHeader` (`lib/core/network/retry_after_parser.dart`) suportando segundos e HTTP-date (RFC 9110) no `RetryInterceptor` e no `DioCoinGeckoRemoteDataSource`.
 - **Ciclo de Vida do ViewModel de Detalhes**: `TransactionDetailPage` com `ownsViewModel: true` na rota descarta o `TransactionDetailViewModel`, que protege `notifyListeners()` contra chamadas pós-`dispose`.
 - **Regressão**: 52/52 testes aprovados (`lib/domain/` 92,84%, `lib/presentation/viewmodels/` 82,72%, total `lib/` 81,73%).
+- **Validação em Emulador Android & Publicação**: APK de release ofuscado da CI (`run 47111015898`) instalado e validado em runtime no emulador `medium_phone` (requisição real à CoinGecko API, `EncryptedSharedPreferences`, gráfico e saldo sem erros no `logcat`), `README.md` atualizado e Release `v1.0.0` publicada no GitHub.
