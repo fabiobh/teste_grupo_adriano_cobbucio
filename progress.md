@@ -29,3 +29,9 @@ Registro consolidado das entregas do projeto **Extrato Financeiro**.
   - Documentação criada em `README.md`, `docs/architecture.md` (diagramas Mermaid + ADRs) e `docs/coverage-report.md`.
   - Pipeline GitHub Actions versionada em `.github/workflows/ci.yml`.
   - APK de release ofuscado gerado em `build/app/outputs/flutter-apk/app-release.apk` (`--obfuscate --split-debug-info=build/debug-info`).
+
+## 2026-12-03 — Melhorias Pós-Review (Codex CLI & CI)
+- **Transparência de Dados na UI**: Adicionado aviso explícito de demonstração (`Dados de demonstração derivados da CoinGecko (BRL)`) no `BalanceCard` e no `StatementPage`.
+- **Assinatura Android Configurável**: `android/app/build.gradle.kts` atualizado para ler keystore de produção via `android/key.properties` ou variáveis de ambiente (`ANDROID_KEYSTORE_*`), com `.gitignore` atualizado (`android/key.properties`, `*.jks`, `*.keystore`).
+- **Acessibilidade & Escala de Fonte**: Adicionado `test/presentation/views/accessibility_test.dart` validando modo escuro, `TextScaler.linear(2.0)` sem overflow e diferenciação não dependente apenas de cor no `TransactionTile`.
+- **CI Atualizada**: Actions atualizadas para `actions/checkout@v7`, `actions/setup-java@v6` e `actions/upload-artifact@v7` em `.github/workflows/ci.yml`.

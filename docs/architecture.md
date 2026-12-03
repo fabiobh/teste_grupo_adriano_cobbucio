@@ -105,7 +105,7 @@ Todos os valores financeiros exibidos no **Dashboard** (saldo disponível, totai
   - HTTPS obrigatório no `AndroidManifest.xml` (`usesCleartextTraffic="false"`, `allowBackup="false"`) e no `HttpsGuardInterceptor`.
   - `SafeLogger` desativado em `kReleaseMode` e com redação de chaves sensíveis em debug.
   - Parsing defensivo em `CoinMarketDto.tryFromJson` e sanitização de busca (`maxSearchLength = 100`, remoção de caracteres de controle).
-  - Build de release com `--obfuscate --split-debug-info`.
+  - Build de release com `--obfuscate --split-debug-info` e suporte a keystore de produção via `android/key.properties` ou variáveis de ambiente na CI (com fallback `debug` apenas para QA local).
 
 ---
 

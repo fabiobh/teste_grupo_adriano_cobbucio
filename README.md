@@ -91,6 +91,8 @@ flutter build apk --release --obfuscate --split-debug-info=build/debug-info
 ```
 O APK gerado ficará em `build/app/outputs/flutter-apk/app-release.apk`.
 
+> **Assinatura de Release (Android):** o `android/app/build.gradle.kts` suporta keystore de produção via `android/key.properties` (ignorado pelo Git) ou variáveis de ambiente (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Quando não informadas, faz fallback automático para a chave `debug` apenas para avaliação local/QA.
+
 ---
 
 ## Documentação Complementar
